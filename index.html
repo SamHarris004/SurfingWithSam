@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SurfingWithSam</title>
+<meta name="claude:search" content="Personal portfolio website of an engineering student focused on power systems. Visitors open working power systems tools (a substation relay trainer, relay coordination visualizer, fault calculator and Nova Scotia grid simulator), read about a robot and an ocean buoy, follow a photo story from sailing to the Rockies, and view a resume. Bright yellow, red, black and blue surf-poster look with an animated surfer riding three-phase waves.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* A surf poster where the swell is three-phase power, in Canadian phase colours: red, black, blue. */
+:root{--sun:#ffc629;--red:#e5342a;--ink:#101820;--blue:#0a4fc2;--foam:#fff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--blue);color:var(--foam);color-scheme:light;font:18px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding:0 max(5vw,16px)}
+h1,h2{font-family:Shrikhand,"Cooper Black",Georgia,serif;font-weight:400;line-height:1;margin:0}h2{font-size:clamp(36px,6vw,64px)}
+h3{font-size:28px;line-height:1.1;margin:0;font-weight:700}p{margin:0;max-width:60ch}img,svg{max-width:100%;display:block}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:0;border-radius:24px;font:700 17px Figtree,system-ui,sans-serif;text-decoration:none;cursor:pointer;background:var(--sun);color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>#hero{position:relative;background:var(--sun);color:var(--ink);height:clamp(600px,96svh,860px);overflow:hidden}#sea{position:absolute;inset:0;width:100%;height:100%}#hero .in{position:relative;padding-top:22px}
+nav{display:flex;gap:clamp(16px,4vw,28px);font-weight:700}nav a{color:inherit;min-height:44px;display:flex;align-items:center;text-underline-offset:5px}h1{font-size:min(8.9vw,110px);margin:2.2vh 0 14px;letter-spacing:-.01em}@media(max-width:600px){h1{font-size:17.5vw;line-height:.92}}#hero p{font-size:clamp(18px,2vw,24px);line-height:1.35;max-width:38ch;text-wrap:balance}
+#sw{position:absolute;left:0;right:0;bottom:22px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;color:#fff}#st{font-weight:600}</style>
+<header id="hero"><svg id="sea" aria-hidden="true"><path id="w0" fill="#e5342a"/><g id="sam"><path d="M-62 3Q0 17 64 -7Q50 10 0 13Q-46 13 -62 3Z" fill="#fff" stroke="#101820" stroke-width="3" stroke-linejoin="round"/><g fill="none" stroke="#101820" stroke-linecap="round" stroke-linejoin="round"><path d="M-27 4L-24 -18L-3 -31M22 1L20 -21L-3 -31" stroke-width="10"/><path d="M-3 -32L7 -62" stroke-width="15"/><path d="M6 -61L-18 -53L-38 -65M7 -61L31 -57L50 -71" stroke-width="7"/></g><circle cx="14" cy="-81" r="11" fill="#101820"/><path d="M-13 -25L-3 -40L8 -36L14 -23Z" fill="#0a4fc2"/></g><path id="w1" fill="#101820"/><path id="w2" fill="#0a4fc2"/></svg>
+<div class="in"><nav aria-label="Main"><a href="#projects">Projects</a><a href="#story">Story</a><a href="#about">Resume</a><a href="#contact">Contact</a></nav>
+<h1>Surfing<wbr>WithSam</h1><p>I'm Sam Harris, an electrical engineering student focused on designing and running power systems through the energy transition. The rest of the time, I'm outside.</p></div>
+<div id="sw"><div class="in" style="width:100%;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center"><button class="btn" id="fault">Cause a fault</button><span id="st" role="status">Three phases, 120 degrees apart</span></div></div></header>
+
+<style>#projects{padding-block:56px 88px}.feat{display:grid;gap:26px;margin-top:40px;align-items:center}.feat+.feat{margin-top:80px}.feat>:first-child{border-radius:10px;overflow:hidden;width:100%}.feat button.pic{padding:0;border:0;background:none;cursor:pointer;display:block}.feat img{width:100%}.feat p{margin:12px 0 20px}.feat ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:15px;line-height:1.3}.feat li img{height:112px;object-fit:cover;border-radius:6px;margin-bottom:8px}
+@media(min-width:880px){.feat{grid-template-columns:1.45fr 1fr;gap:52px}.feat.flip{grid-template-columns:1fr 1.45fr}.feat.flip>:first-child{order:2}.feat.tall{grid-template-columns:.72fr 1fr}}
+#tools{margin:80px 0;display:grid;gap:48px}#tools img{width:100%;aspect-ratio:3/2;object-fit:cover;object-position:top}#tools .pic{padding:0;border:0;background:none;cursor:pointer;display:block;border-radius:10px;overflow:hidden;width:100%}#tools h3{font-size:24px;margin-top:18px}#tools p{margin:10px 0 18px}@media(min-width:880px){#tools{grid-template-columns:repeat(3,1fr);gap:32px}#tools article{display:flex;flex-direction:column;align-items:flex-start}#tools p{flex:1}}
+</style>
+<main><section id="projects"><div class="in"><h2>Projects</h2><div id="list"></div></div></section>
+
+<style>figure{margin:0}figure img{width:100%;height:100%;object-fit:cover}#story h2{max-width:13ch}#story .big{font-size:clamp(20px,2.2vw,25px);line-height:1.42;max-width:44ch}
+.seam{width:100%;height:clamp(70px,9vw,130px);display:block;margin-bottom:-1px}#king{background:#fff;color:var(--ink)}#king .in{display:grid;gap:30px;padding-block:26px 56px}#king h2{color:var(--red);margin-bottom:22px}#king figure{margin-inline:calc(-1*max(5vw,16px));height:min(120vw,620px)}#king img{object-position:50% 35%}@media(min-width:880px){#king .in{grid-template-columns:1fr 1fr;gap:72px;align-items:center;padding-block:34px 72px}#king figure{margin:0;height:820px}}
+#hali{background:var(--ink);color:#fff;padding-block:clamp(72px,10vw,130px) clamp(40px,5vw,70px)}#hali .in{display:grid;gap:24px}@media(min-width:880px){#hali .in{grid-template-columns:1fr 1fr;gap:72px;align-items:end}}
+#fern{background:var(--sun);color:var(--ink);padding-block:0 clamp(64px,8vw,104px)}#fern .in{padding-top:clamp(36px,5vw,64px)}#fern .in>div:first-child{display:grid;gap:22px;margin-bottom:40px}@media(min-width:880px){#fern .in>div:first-child{grid-template-columns:1fr 1fr;gap:72px;align-items:end}}
+#pix{display:grid;gap:14px;grid-template-columns:1fr 1fr}#pix figure{display:grid;align-content:start;gap:8px}#pix img{border-radius:8px;aspect-ratio:4/3}#pix figcaption{font-weight:600;font-size:16px;line-height:1.3}#pix .w{grid-column:1/-1}#pix .t img{aspect-ratio:3/4}@media(min-width:880px){#pix{grid-template-columns:repeat(12,1fr);gap:22px}#pix .w{grid-column:span 8}#pix .t{grid-column:span 4}#pix .w img,#pix .t img{aspect-ratio:auto;height:540px}}
+#lift{margin-top:48px;font-weight:600}</style>
+<section id="story">
+<div id="king"><svg class="seam" data-c="#0a4fc2,#101820,#e5342a" aria-hidden="true"></svg><div class="in"><figure><img src="sailing.jpg" loading="lazy" alt="Two sailors hiking out on a 29er under a red spinnaker"></figure><div><h2>Raised on the water</h2><p class="big">I grew up in Kingston, Ontario, and spent my summers sailing Optis, 420s, 29ers and any other boat they'd let me on. That's where my love of the outdoors started.</p></div></div></div>
+<div id="hali"><div class="in"><h2>Then I followed the salt air</h2><p class="big">I'm studying electrical engineering at Dalhousie in Halifax, Nova Scotia. I live beside the sweet smells of the Atlantic, and it's where I picked up surfing and wingfoiling.</p></div></div>
+<div id="fern"><svg class="seam" data-c="#101820,#0a4fc2,#e5342a" aria-hidden="true"></svg><div class="in"><div><h2>Eight months in the Rockies</h2><p class="big">For my latest co-op I moved to Fernie, BC. By day I worked in electrical engineering for mine maintenance. Evenings and weekends were for snowboarding, mountain biking, hiking and running.</p></div>
+<div id="pix"><figure class="w"><img src="snowboard.jpg" loading="lazy" style="object-position:80% 70%" alt="A snowboarder carving down a groomed run above a snowy valley"><figcaption>Weekends on the snowboard</figcaption></figure><figure class="t"><img src="bike.jpg" loading="lazy" alt="A muddy green mountain bike at a lookout over a forested valley"><figcaption>After-work mountain biking</figcaption></figure><figure class="t"><img src="ultra.jpg" loading="lazy" style="object-position:50% 50%" alt="A smiling runner in a race bib and hydration vest on the grass at an ultramarathon"><figcaption>The 2026 Elk Valley Ultra Marathon, entered on a whim</figcaption></figure><figure class="w"><img src="hike.jpg" loading="lazy" style="object-position:50% 75%" alt="A hiker on a rocky alpine trail facing hazy peaks"><figcaption>Hiking above the treeline</figcaption></figure></div>
+<p class="big" id="lift">And wherever I am, I lift. I started during Covid with Olympic weightlifting, moved on to powerlifting and bodybuilding, and it's still part of my day.</p></div></div>
+</section>
+
+<style>#about{background:#fff;color:var(--ink);padding-block:clamp(64px,8vw,104px)}#about h2{color:var(--blue)}#about h3{font-size:22px;margin-bottom:14px}#top{display:grid;gap:22px;justify-items:start}#cv{display:grid;gap:44px;margin-top:48px}#cv p+p,#cv article+article{margin-top:22px}#cv article p{margin-top:4px}#line{position:relative;padding-left:52px}#line::before{content:'';position:absolute;left:15px;top:6px;bottom:0;width:6px;background:var(--ink)}#line article{position:relative}#line article::before{content:'';position:absolute;left:-52px;top:1px;width:36px;height:36px;box-sizing:border-box;border:11px solid var(--ink);background:var(--red);border-radius:5px}#line article.now::after{content:'';position:absolute;left:-41px;top:12px;width:14px;height:14px;border-radius:50%;background:#ff6a5e}#cv b{font-size:19px}@media(min-width:880px){#cv{grid-template-columns:1.5fr 1fr;gap:72px}}</style>
+<section id="about"><div class="in"><div id="top"><h2>The resume part</h2><p class="big">I graduate from Dalhousie in April 2027 and I'm most at home in power systems: protection, coordination studies and getting equipment safely energized.</p><button class="btn" id="cvb">View my full resume</button></div>
+<div id="cv"><div><h3>Experience</h3><div id="line">
+<article><b>Electrical co-op, mine maintenance</b><p>Elk Valley Resources, Sparwood, BC. January to August 2026.</p><p>Programmed about 25 protection relays for transformers, shovels, drills and pump motors, and supported mine substation design and commissioning on systems up to 69 kV.</p></article>
+<article><b>Electrical engineering intern</b><p>Strum Engineering Associates, Dartmouth, NS. May to August 2025.</p><p>Ran load flow, short-circuit and relay coordination studies in ETAP, and helped design power distribution and protection for commercial and industrial clients.</p></article>
+<article><b>MATLAB student ambassador</b><p>MathWorks, Halifax, NS. Since February 2023.</p><p>Lead tutorials and workshops that teach students to use MATLAB.</p></article></div></div>
+<div><h3>Tools</h3><p>ETAP, SKM PowerTools, SEL QuickSet, MATLAB, C and C++. I work in English and French.</p><h3 style="margin-top:36px">Recognition</h3><p>First place in Junior Design at the 2024 Atlantic Engineering Competition</p><p>Irving Oil Scholar 2024, one of five in Atlantic Canada</p><p>Peter A. Campbell Scholarship, 2025 and 2026</p><p>Sexton Scholar, 2022 to 2027</p><p>8th at the 2021 29er Canadians</p></div></div></div></section></main>
+
+<style>footer{background:var(--red);color:#fff;font-size:20px;padding-block:64px 56px}footer .btn{margin-top:24px}footer p{margin-top:14px;font-size:21px;font-weight:600}</style>
+<footer id="contact"><div class="in"><h2>Come say hi</h2><p>About power systems, a project, or when the swell's coming in.</p><a class="btn" href="https://www.linkedin.com/in/thesamharris/">Message me on LinkedIn</a></div></footer>
+
+<style>dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--ink);color:#fff}dialog[open]{display:flex;flex-direction:column}dialog div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px max(16px,2vw)}dialog b{font-size:18px}iframe,#pages{flex:1;width:100%;border:0;background:#fff;min-height:0}dialog #pages{display:block;overflow:auto;padding:0 0 40px;background:#d8dde3}#pages img{width:min(900px,100%);margin:16px auto 0}dialog [hidden]{display:none!important}#dlg nav{display:flex;gap:10px}</style>
+<dialog id="dlg" aria-labelledby="dt"><div><b id="dt"></b><nav aria-label="Viewer"><a class="btn" id="pdf" href="sam-harris-resume.pdf" download hidden>Download</a><button class="btn" id="shut">Close</button></nav></div><iframe id="fr" sandbox="allow-scripts" title="Project"></iframe><div id="pages" tabindex="0" hidden><img src="resume-1.png" loading="lazy" alt="Page 1 of Sam's resume: education, technical skills and the Elk Valley Resources co-op"><img src="resume-2.png" loading="lazy" alt="Page 2 of Sam's resume: earlier experience, projects, awards and interests"></div></dialog>
+
+<script>{
+// To add a project: put its page and picture beside this file and add an entry here.
+// The first entry gets the big spot. tool:1 puts an entry in the row of three.
+// file is a page people can open on the site. shots are small detail pictures: [file, alt, caption].
+const PROJECTS=[
+{id:'substation',title:'Substation relay trainer',file:'substation.html',img:'substation.jpg',alt:'The trainer: a one-line diagram of a small substation above two relay faces',text:"Run a small substation protected by relays set like the SEL-751A and SEL-787. Apply faults, change the settings, and see every calculation behind the trip. Eight missions hand you a bad setting to fix, and there's a guide to the ANSI device numbers."},
+{id:'relay',tool:1,title:'Relay coordination visualizer',file:'relay.html',img:'relay.jpg',alt:'A feeder diagram with four relays above their time-current curves',text:'Drag the curves of four relays in series, drop in a fault, and see which breaker opens and who loses power.'},
+{id:'faults',tool:1,title:'Fault calculator',file:'faults.html',img:'faults.jpg',alt:'A small network with a faulted bus above three phasor diagrams',text:'Build a network, fault any bus, and get the symmetrical components with the full solution worked out.'},
+{id:'novascotia',tool:1,title:'Nova Scotia grid simulator',file:'novascotia.html',img:'novascotia.jpg',alt:'A chart of Nova Scotia with power plants glowing by output and power flowing along the main lines',text:"Run a year on the province's real plants, close coal in 2030, and find out what it takes to get through January."},
+{title:'Autonomous retrieval robot',flip:1,img:'robot.jpg',alt:'Hands setting a small wheeled robot down inside a plywood course',text:'A 2025 team project: a robot that finds its own way through a course and collects loot guarded by mechanical puzzles. I built three of its subsystems. The magnetic arm took its loot past the laser alarm on competition day.',shots:[['laser.jpg','The robot beside a red laser beam sensor','Magnetic arm and laser decoy'],['safe.jpg','A motor turning an orange safe dial','Safe cracker, opened about 85% of tries'],['pcb.jpg','A green circuit board','Power board for a 5 A robotic arm']]},
+{title:'Ocean monitoring buoy',tall:1,img:'buoy.jpg',alt:'The buoy prototype on a test bench with a fan duct and jars of water',text:"A 2024 prototype for Nova Scotia's coastal fisheries, built by a team of four. Five sensor modules track depth, temperature and humidity, salinity, clarity and current through a single Arduino. In testing, depth was accurate to within 1 cm. I led electrical power integration and project management."}];
+const $=i=>document.getElementById(i);
+const pic=p=>p.file?`<button class="pic" data-id="${p.id}" aria-label="Open the ${p.title}"><img src="${p.img}" alt="${p.alt}"></button>`:`<img src="${p.img}" loading="lazy" alt="${p.alt}">`,go=p=>p.file?`<button class="btn" data-id="${p.id}">Try it</button>`:'';
+const feat=p=>`<article class="feat${p.tall?' tall':''}${p.flip?' flip':''}">${pic(p)}<div><h3>${p.title}</h3><p>${p.text}</p>${go(p)}${p.shots?`<ul>${p.shots.map(([f,a,c])=>`<li><img src="${f}" loading="lazy" alt="${a}">${c}</li>`).join('')}</ul>`:''}</div></article>`;
+const [top1,...rest]=PROJECTS.filter(p=>!p.tool);$('list').innerHTML=feat(top1)+`<div id="tools">${PROJECTS.filter(p=>p.tool).map(p=>`<article>${pic(p)}<h3>${p.title}</h3><p>${p.text}</p>${go(p)}</article>`).join('')}</div>`+rest.map(feat).join('');
+
+const dlg=$('dlg'),PDF=true;function route(){const h=location.hash.slice(1),p=PROJECTS.find(p=>p.file&&p.id==h),cv=h=='resume';if(p||cv){$('dt').textContent=cv?'Resume':p.title;$('fr').hidden=cv;$('pages').hidden=!cv;$('pdf').hidden=!(cv&&PDF);if(p&&$('fr').getAttribute('src')!=p.file)$('fr').src=p.file;if(!dlg.open)dlg.showModal()}else if(dlg.open)dlg.close()}
+$('cvb').onclick=()=>{location.hash='resume';route()};
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b){location.hash=b.dataset.id;route()}};$('shut').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>{if(location.hash=='#resume')location.hash='about';else if(PROJECTS.some(p=>p.id&&'#'+p.id==location.hash))location.hash='projects'});addEventListener('hashchange',route);
+
+// Section seams repeat the hero's three phases.
+const seam=()=>document.querySelectorAll('.seam').forEach(e=>{const W=e.clientWidth,H=e.clientHeight,c=e.dataset.c.split(','),L=Math.max(520,W*.62);e.innerHTML=[2,1,0].map(k=>{let d='M0 0';for(let x=0;x<=W+10;x+=10)d+=`L${x} ${(H*(.3+k*.2)+H*.13*Math.sin(x/L*2*Math.PI-k*2*Math.PI/3)).toFixed(1)}`;return`<path d="${d}V0Z" fill="${c[k]}"/>`}).join('')});seam();addEventListener('resize',seam);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,say=s=>{if($('st').textContent!=s)$('st').textContent=s};
+let ph=1.1,prev=0,f0=null,vis=true;
+function frame(ts){const dt=Math.min(.05,(ts-prev)/1000);prev=ts;const W=$('sea').clientWidth,H=$('sea').clientHeight,L=Math.max(520,W*.62),A0=Math.min(H*.065,50);
+ let g=1,rip=0,down=0;if(f0!==null){const t=(ts-f0)/1000;if(t<.7){g=1+1.5*Math.sin(t/.7*Math.PI/2);rip=t/.7;down=Math.max(0,(t-.35)/.35)*.5;say('Fault!')}else if(t<3){g=Math.max(0,2.5*(1-(t-.7)/.35));rip=g/2.5;down=Math.min(1,.5+(t-.7));say('Breaker open. Reclosing shortly.')}else if(t<4.2){g=(t-3)/1.2;down=1-g;say('Reclosed. Back on the wave.')}else{f0=null;$('fault').disabled=false;setTimeout(()=>f0===null&&say('Three phases, 120 degrees apart'),1500)}}
+ if(!calm)ph+=dt*1.15*(f0!==null&&g<.05?0:1);
+ const y=(k,x)=>H*[.63,.765,.87][k]-A0*g*Math.sin(x/L*2*Math.PI+ph-k*2*Math.PI/3)-(rip?A0*.35*rip*Math.sin(x/L*14*Math.PI+ph*9):0);
+ for(let k=0;k<3;k++){let d='M0 '+H;for(let x=0;x<=W+12;x+=12)d+=`L${x} ${y(k,x).toFixed(1)}`;$('w'+k).setAttribute('d',d+`V${H}Z`)}
+ const sx=W*(W<700?.7:.74),s=Math.min(1.5,Math.max(1,W/800)),a=Math.atan2(y(0,sx+30)-y(0,sx-30),60)*180/Math.PI;$('sam').setAttribute('transform',`translate(${sx} ${y(0,sx)-8+down*66*s}) rotate(${a+down*105}) scale(${s})`);
+ if(vis&&!calm)requestAnimationFrame(frame)}
+requestAnimationFrame(t=>{prev=t;frame(t)});
+if(calm){$('fault').hidden=true;$('fault').style.display='none';addEventListener('resize',()=>frame(prev))}
+else new IntersectionObserver(e=>{const v=e.at(-1).isIntersecting;if(v&&!vis){vis=true;requestAnimationFrame(t=>{prev=t;frame(t)})}else vis=v}).observe($('hero'));
+$('fault').onclick=()=>{f0=performance.now();$('fault').disabled=true};
+route();
+}</script></body></html>
