@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay coordination visualizer</title>
+<meta name="claude:search" content="Interactive overcurrent relay coordination tool for a radial feeder with four relays, a transformer and a pump motor. Drag time-current curves on log-log paper, place a fault, energize the transformer or start the motor, and see which breaker trips. Styled as a pale green substation mimic panel with breaker lamps. Also called a TCC plotter, protection coordination simulator or IDMT curve tool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;500;600;700&display=swap">
+<style>
+/* Substation mimic panel: enamel ground, routed nameplates, red/green lamps, printed log-log paper. */
+:root{color-scheme:light dark;--panel:light-dark(#b7c8bd,#22302a);--deep:light-dark(#a3b7aa,#1a2520);--paper:light-dark(#fcfdf8,#101713);--grid:light-dark(#3c9c6e,#3f8a66);--ink:light-dark(#141a17,#eef4ef);--soft:light-dark(#36443c,#b3c4b9);--edge:light-dark(#7d9386,#4b6156);
+--r0:light-dark(#1c50bd,#82aaff);--r1:light-dark(#752c9c,#cf97f0);--r2:light-dark(#b81852,#ff86ae);--r3:light-dark(#a34700,#ffa85c);--lv:light-dark(#8a6a00,#d9b23c);--hi:#ffdb1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--panel);color:var(--ink);font:17px/1.45 "National Park",Overpass,system-ui,sans-serif;overflow-x:clip}
+.in{padding:0 max(4vw,16px);max-width:1360px;margin:auto}h1,h2,h3,p{margin:0}h2{font-size:24px;font-weight:600;line-height:1.1}p{max-width:68ch}
+.soft{color:var(--soft);font-size:15px}
+svg{display:block;width:100%;user-select:none;-webkit-user-select:none}svg text{font:500 14px "National Park",Overpass,system-ui,sans-serif;fill:var(--ink)}
+button,select,input[type=number]{font:600 16px "National Park",Overpass,system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:3px;min-height:44px;padding:0 14px}
+button{cursor:pointer}button.go{background:#141a17;color:#fff;border-color:#141a17}:root[data-theme=dark] button.go{background:#eef4ef;color:#141a17}button:disabled{opacity:.5;cursor:default}select{width:100%}
+:focus-visible{outline:3px solid var(--r0);outline-offset:2px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--c,var(--ink))}input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--c,var(--ink))}
+label{display:grid;gap:4px}label>span{display:flex;justify-content:space-between;align-items:center;gap:8px}.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:10px}@media(max-width:480px){.row{gap:8px}.row button{padding:0 9px;font-size:15px}}.drag{touch-action:none;cursor:grab}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) button.go{background:#eef4ef;color:#141a17}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>header{padding-top:20px}h1{font-size:17px;font-weight:600}#say{font-size:clamp(31px,5vw,58px);font-weight:600;line-height:1.02;letter-spacing:-.015em;margin:12px 0 8px;max-width:22ch;text-wrap:balance}#sub{font-size:17px;min-height:2.9em}
+#ev{display:flex;gap:0;margin-top:14px;max-width:440px}#ev button{flex:1;padding:0 6px;border-radius:0;margin-left:-1px}#ev button:first-child{border-radius:3px 0 0 3px;margin:0}#ev button:last-child{border-radius:0 3px 3px 0}#ev [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}</style>
+<header class="in"><h1>Relay coordination visualizer</h1>
+<p id="say" aria-live="polite"></p><p id="sub"></p>
+<div id="ev" role="group" aria-label="Event to test"><button data-e="fault">Fault</button><button data-e="inrush">Energize T1</button><button data-e="start">Start motor</button></div></header>
+
+<section class="in" style="padding-block:10px 24px">
+<svg id="one" height="190" role="img" aria-label="Mimic diagram of the feeder, with relays R1 to R4, transformer T1 and the pump motor. Drag the fault marker along the bus, or use the location slider."></svg>
+<div class="row"><button class="go" id="play"></button><button id="fix">Coordinate for me</button><button id="undo">Undo</button></div>
+</section>
+
+<style>.sheet{background:var(--paper);padding-block:22px 28px}.main{display:grid;gap:28px}@media(min-width:900px){.main{grid-template-columns:minmax(0,1fr) 320px;gap:40px}}
+.side{display:grid;gap:26px;align-content:start}.side>div{display:grid;gap:12px}#race>div{display:grid;gap:3px}#race span{display:flex;justify-content:space-between;gap:8px}.track{height:14px;background:color-mix(in srgb,var(--c) 22%,transparent)}.track i{display:block;height:100%;background:var(--c)}</style>
+<section class="sheet"><div class="in main">
+<div><svg id="tcc" role="img" aria-label="Log-log time-current curves for the four relays, the transformer damage curve and inrush point, and the motor starting curve"></svg>
+<p class="soft">Drag a round handle sideways for pickup, up or down for time dial. Square handles move the instantaneous pickup. Dashed curves are the equipment.</p>
+<div class="row"><label class="chk" style="--c:var(--r2)"><input type="checkbox" id="lt"> Transformer curves</label><label class="chk" style="--c:var(--r3)"><input type="checkbox" id="lm"> Motor curves</label></div></div>
+<div class="side"><div><h2>Trip race</h2><div id="race" style="display:grid;gap:11px"></div></div>
+<div><label id="xl"><span>Fault location <b id="xo"></b></span><input type="range" id="x" min="0.1" max="10" step="0.05"></label>
+<label id="tl">Fault type<select id="type"><option value="3">Three-phase</option><option value="2">Line-to-line</option></select></label>
+<label>Open an example<select id="preset"><option value="">Choose one</option><option value="good">Coordinated system</option><option value="over">R2 reaches too far</option><option value="cross">Curves that cross</option><option value="stuck">R3 breaker fails</option><option value="inrush">Inrush trips R3</option><option value="start">Motor can't start</option></select></label></div></div>
+</div></section>
+
+<style>.pad{padding-block:34px}#checks{display:grid;gap:4px;margin-top:16px;padding:4px;background:#141a17;grid-template-columns:minmax(0,1fr)}@media(min-width:760px){#checks{grid-template-columns:repeat(3,minmax(0,1fr))}}#checks div{background:light-dark(#dfe7e1,#36463d);padding:12px 16px}#checks b{display:flex;justify-content:space-between;font-size:18px;font-weight:600}#checks p{font-size:15px;margin-top:5px}#checks .bad{background:var(--hi);color:#141a17}</style>
+<section class="in pad"><h2>Coordination checks</h2><p class="soft" style="margin-top:6px">A window lights yellow when a setting needs attention.</p><div id="checks"></div></section>
+
+<style>.dark{background:var(--deep)}#tabs{display:none}.set{display:grid;gap:32px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.set>div{display:grid;gap:12px;align-content:start}.set input[type=number]{width:104px;text-align:right;padding:0 10px}
+.plate{display:inline-block;background:var(--p);color:#fff;font-weight:600;font-size:20px;line-height:1;padding:9px 14px 7px;border-radius:3px;border:0;justify-self:start}
+@media(max-width:760px){#tabs{display:flex;gap:6px;margin-top:16px}#tabs button{flex:1;background:var(--paper);color:var(--ink);border-bottom:5px solid var(--p)}#tabs [aria-pressed=true]{background:var(--p);color:#fff}#set>div:not(.on){display:none}#set .plate{display:none}}</style>
+<section class="dark"><div class="in pad"><h2>Relay settings</h2><div id="tabs"></div><div class="set" id="set"></div></div></section>
+
+<section class="sheet"><div class="in"><h2>Backup margin along the feeder</h2><p class="soft" style="margin:6px 0 12px">How long each backup waits after the primary relay, in seconds, for a fault at each point. Stay above the dashed target.</p>
+<svg id="mar" height="240" role="img" aria-label="Backup minus primary operating time for each fault location"></svg></div></section>
+
+<section class="in pad"><h2>System</h2><div class="set">
+<div><label><span>Source fault level <b id="isco"></b></span><input type="range" id="isc" min="4" max="20" step="0.5"></label><label><span>Target margin, s<input type="number" id="cti" min="0.1" max="1" step="0.05"></span></label><label>Breaker opening time<select id="brk"><option value="3">3 cycles</option><option value="5">5 cycles</option><option value="8">8 cycles</option></select></label></div>
+<div><b>Transformer T1, 3 MVA</b><label><span>Impedance <b id="zo"></b></span><input type="range" id="z" min="4" max="9" step="0.25"></label><label><span>Inrush at 0.1 s <b id="inro"></b></span><input type="range" id="inr" min="6" max="14" step="0.5"></label></div>
+<div><b>Pump motor, 1,500 hp at 4.16 kV</b><label><span>Locked-rotor current <b id="lro"></b></span><input type="range" id="lr" min="4" max="8" step="0.25"></label><label><span>Starting time <b id="tso"></b></span><input type="range" id="ts" min="1" max="15" step="0.5"></label><label><span>Safe stall time <b id="sto"></b></span><input type="range" id="st" min="3" max="30" step="0.5"></label></div></div>
+<div style="display:grid;gap:12px;margin-top:28px" class="soft">
+<p>Sample system: 13.8 kV, 60 Hz, radial, 0.10 + j0.35 Ω/km. T1 is delta-wye, 13.8/4.16 kV, at 7 km. Relay curves use the IEEE C37.112 and IEC 60255 equations, and instantaneous elements operate in 0.05 s. The chart is in 13.8 kV amps; R4 is set in 4.16 kV amps.</p>
+<p>The damage curve follows the IEEE C57.109 frequent-fault shape for a transformer of 501 to 5,000 kVA. For a line-to-line fault below T1, one 13.8 kV phase carries the full three-phase value, so R1 to R3 see more than R4 does. Motor inrush in the first 0.1 s is taken as 1.6 times locked-rotor current.</p>
+<p>Not modelled: ground faults, motor fault contribution, CT saturation, arc resistance, voltage dip during starting, relay reset and overtravel. The equipment values are typical, not nameplate data. This is a learning tool, so don't use it to set relays in service.</p></div></section>
+
+<script>{
+//CORE
+const CV={MI:['IEEE moderately inverse',.0515,.114,.02],VI:['IEEE very inverse',19.61,.491,2],EI:['IEEE extremely inverse',28.2,.1217,2],SI:['IEC standard inverse',.14,0,.02],IV:['IEC very inverse',13.5,0,1],IE:['IEC extremely inverse',80,0,2]};
+const N=['R1','R2','R3','R4'],POS=[0,3,6,9,10],LOAD=[400,250,115,55],K=13.8/4.16,FL=3000/13.8/Math.sqrt(3),TI=.05; // LOAD and FL in 13.8 kV amps
+const iec=c=>c=='SI'||c=='IV'||c=='IE',lim=c=>iec(c)?[.05,2,.01]:[.5,15,.1],up=(v,s)=>Math.ceil(v/s-1e-9)*s;
+const snap=u=>u>7&&u<8?(u<7.5?7:8):u;
+// Current in relay i, 13.8 kV base, for a fault at u. 7 to 8 is the transformer, 8 to 9 the 4.16 kV bus, 9 to 10 the motor cable.
+const amps=(S,u,ty,i)=>{const v=13800/Math.sqrt(3),L=Math.min(u,7);let r=.1*L,x=v/(S.isc*1000)+.35*L;if(u>7.5)x+=S.z/100*13.8**2/3;if(u>9){r+=.01*K*K*(u-9);x+=.035*K*K*(u-9)}return v/Math.hypot(r,x)*(ty==2&&!(u>7.5&&i<3)?Math.sqrt(3)/2:1)};
+const toc=(r,I)=>{const m=I/r.pu,[,a,b,p]=CV[r.cv];return m<=1.001?Infinity:r.td*(a/(m**p-1)+b)};
+const op=(r,I)=>r.io&&I>=r.ip?Math.min(TI,toc(r,I)):toc(r,I);
+const opi=(S,i,I)=>op(S.r[i],i==3?I*K:I);
+const LR=S=>LOAD[3]*S.lr,startA=(S,i)=>LOAD[i]-LOAD[3]+LR(S),inA=(S,i)=>LOAD[i]-LOAD[2]+S.inr*FL;
+const startT=(S,i)=>{const r=S.r[i],k=i==3?K:1,pk=(LOAD[i]-LOAD[3]+1.6*LR(S))*k;return r.io&&pk>=r.ip?TI:toc(r,startA(S,i)*k)};
+const dmg=(S,I)=>{const p=I/FL,m=100/S.z;return p<2||p>m*1.0001?Infinity:(p>=.7*m?2*m*m:1250)/(p*p)};
+const seen=u=>u>9?3:u>6?2:u>3?1:0;
+function sim(S){let I,t,n,dur=Infinity,want=-1;
+ if(S.ev=='fault'){n=seen(S.x);I=N.map((_,i)=>i<=n?amps(S,S.x,S.type,i):null);t=I.map((a,i)=>a===null?null:opi(S,i,a));for(let i=n;i>=0;i--)if(!S.r[i].stuck){want=i;break}}
+ else if(S.ev=='start'){n=3;dur=S.ts;I=N.map((_,i)=>startA(S,i));t=N.map((_,i)=>startT(S,i))}
+ else{n=2;dur=.1;I=N.map((_,i)=>i<3?inA(S,i):null);t=I.map((a,i)=>a===null?null:opi(S,i,a))}
+ let t0=Infinity;t.forEach((v,i)=>{if(v!==null&&!S.r[i].stuck&&v<dur)t0=Math.min(t0,v)});
+ const clear=t0+S.brk/60,open=[];if(isFinite(t0))t.forEach((v,i)=>{if(v!==null&&!S.r[i].stuck&&v<=clear&&v<dur)open.push(i)});
+ return{I,n,t,want,t0,clear,open,dur,ok:S.ev=='fault'?open.length==1&&open[0]==want:!open.length}}
+function margins(S,u,types=[3,2]){const d=u+1,out=[];for(let k=0;k<=60;k++){const x=POS[d]+.01+(POS[d+1]-POS[d]-.01)*k/60;if(x>7&&x<8)continue;for(const ty of types){const a=opi(S,u,amps(S,x,ty,u)),b=opi(S,d,amps(S,x,ty,d));out.push({x,m:!isFinite(b)?-Infinity:a-b})}}return out}
+const worst=(S,u)=>margins(S,u).reduce((a,b)=>b.m<a.m?b:a);
+function auto(S){const r=S.r;for(let i=3;i>=0;i--){const q=r[i],k=i==3?K:1;q.stuck=false;
+  q.pu=Math.max(q.pu,up(LOAD[i]*1.25*k,5),i<3?up(r[i+1].pu/(i==2?K:1)*1.2,5):0);
+  const need=i==3?1.7*LR(S)*K:1.25*(i==2?Math.max(amps(S,8,3,2),inA(S,2)):Math.max(amps(S,POS[i+1],3,i),inA(S,i)));q.ip=Math.max(q.ip,up(need,50));if(q.ip>amps(S,POS[i],3,i)*k)q.io=false;
+  let done=0;for(const c of[q.cv,i<3?r[i+1].cv:'VI']){if(done)break;q.cv=c;const[a,b,s]=lim(c);for(let v=a;v<=b+1e-9;v+=s){q.td=+v.toFixed(2);if(startT(S,i)>=S.ts*1.15&&(i==3||worst(S,i).m>=S.cti)){done=1;break}}}}
+ return S}
+const base=()=>({ev:'fault',x:6.6,type:3,isc:12,cti:.3,brk:3,z:6,inr:12,lr:6,ts:6,st:12,lt:true,lm:true,r:[[600,6000],[360,3600],[200,1900],[230,1900]].map(([pu,ip])=>({cv:'VI',pu,td:1,io:true,ip,stuck:false}))});
+const PRE={good:()=>auto(base()),over:()=>{const s=auto(base());s.r[1].ip=1900;return s},cross:()=>{const s=auto(base());Object.assign(s.r[1],{cv:'EI',td:2,io:false});Object.assign(s.r[2],{cv:'MI',td:1.6,io:false});s.r[0].td=2.5;s.x=6.4;return s},stuck:()=>{const s=auto(base());s.r[2].stuck=true;return s},inrush:()=>{const s=auto(base());s.r[2].ip=1200;s.ev='inrush';return s},start:()=>{const s=auto(base());s.r[3].td=2.5;s.ev='start';return s}};
+function checks(S){const L=[],f=v=>v.toFixed(2);
+ for(const u of[2,1,0]){const w=worst(S,u),at=w.x>9?'on the motor cable':w.x>7.5?'on the 4.16 kV bus':`at ${w.x.toFixed(1)} km`;L.push([w.m>=S.cti-1e-9,`${N[u]} behind ${N[u+1]}`,w.m==-Infinity?`${N[u+1]} misses a fault ${at}.`:!isFinite(w.m)?`${N[u]} sees none of these faults.`:`Tightest margin is ${f(w.m)} s, ${at}. Target ${S.cti} s.`])}
+ const ld=S.r.map((r,i)=>r.pu/(LOAD[i]*(i==3?K:1))),b=ld.findIndex(v=>v<1.249);L.push([b<0,'Rides through load',b<0?`Every pickup is at least ${f(Math.min(...ld))} times load.`:`${N[b]} picks up at ${f(ld[b])} times load. Aim for 1.25.`]);
+ const re=S.r.map((r,i)=>amps(S,POS[Math.min(i+2,4)],2,i)*(i==3?K:1)/r.pu),c=re.findIndex(v=>v<1.5);L.push([c<0,'Sees far-end faults',c<0?`The weakest fault each must cover is at least ${f(Math.min(...re))} times pickup.`:`${N[c]} sees only ${f(re[c])} times pickup at the far end. Aim for 1.5.`]);
+ const mx=Math.min(amps(S,8,3,2),FL*100/S.z);let wr=Infinity;for(let k=0;k<=80;k++){const I=2*FL*(mx/(2*FL))**(k/80);wr=Math.min(wr,dmg(S,I)/opi(S,2,I))}L.push([wr>1,'T1 damage curve',wr>1?`R3 trips below the damage curve. At the closest point T1 can withstand ${wr.toFixed(1)} times R3's trip time.`:'R3 is slower than the damage curve for some faults. Lower its time dial or pickup.']);
+ const it=N.findIndex((_,i)=>i<3&&opi(S,i,inA(S,i))<=.1);L.push([it<0,'T1 inrush',it<0?`No relay trips on ${Math.round(S.inr*FL).toLocaleString('en-US')} A for 0.1 s.`:`${N[it]} trips on inrush. Raise its instantaneous pickup.`]);
+ const mt=N.findIndex((_,i)=>startT(S,i)<=S.ts);L.push([mt<0,'Motor start',mt<0?`R4 would trip at ${f(startT(S,3))} s; the motor is up to speed in ${S.ts} s.`:startT(S,mt)<=TI?`${N[mt]}'s instantaneous element trips on starting current. Raise it.`:`${N[mt]} trips at ${f(startT(S,mt))} s, before the ${S.ts} s start finishes.`]);
+ const sr=toc(S.r[3],LR(S)*K);L.push([sr<S.st,'Motor stall',sr<S.st?`A locked rotor is tripped at ${f(sr)} s, inside the ${S.st} s limit.`:`R4 is too slow for a locked rotor. The limit is ${S.st} s.`]);return L}
+//END
+const $=i=>document.getElementById(i),C=N.map((_,i)=>`var(--r${i})`),PL=['#1c50bd','#752c9c','#b81852','#a34700'],W8=[0,.25,.5,.59,.705,.815,1],US=[0,3,6,7,8,9,10];
+const frac=u=>{let k=0;while(k<5&&u>US[k+1])k++;return W8[k]+(W8[k+1]-W8[k])*(u-US[k])/(US[k+1]-US[k])},inv=f=>{let k=0;while(k<5&&f>W8[k+1])k++;return US[k]+(US[k+1]-US[k])*(f-W8[k])/(W8[k+1]-W8[k])};
+const f2=t=>isFinite(t)?(t<10?t.toFixed(2):t<100?t.toFixed(1):t.toFixed(0))+' s':'no trip',nA=a=>Math.round(a).toLocaleString('en-US'),fA=a=>nA(a)+' A',cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const where=u=>u>9?'motor cable':u>=8?'4.16 kV bus':u==7?'T1 primary':u.toFixed(2)+' km';
+let S=PRE.good(),hist=[],now=null,raf=0,last='';
+const J=()=>JSON.stringify(S),pl=()=>({fault:'Play the fault',inrush:'Energize T1',start:'Start the motor'})[S.ev];
+function mark(){if(last&&last!=J()){hist.push(last);if(hist.length>60)hist.shift()}last=J();$('undo').disabled=!hist.length;try{localStorage.setItem('relay2',last)}catch(e){}}
+function stop(){cancelAnimationFrame(raf);now=null}
+function changed(){stop();draw()}
+function pick(i){N.forEach((_,k)=>{$('p'+k).classList.toggle('on',k==i);$('t'+k).setAttribute('aria-pressed',k==i)})}
+
+$('tabs').innerHTML=N.map((n,i)=>`<button id="t${i}" style="--p:${PL[i]}">${n}</button>`).join('');
+$('set').innerHTML=N.map((n,i)=>`<div id="p${i}" style="--c:${C[i]};--p:${PL[i]}"><h3 class="plate">${n}</h3><p class="soft">${['Substation breaker, carries 400 A','Recloser at 3 km, carries 250 A','Transformer T1 primary at 6 km, carries 115 A','Pump motor breaker, carries 182 A at 4.16 kV'][i]}</p>
+<label>Curve<select id="cv${i}">${Object.entries(CV).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+<label><span>Pickup, A<input type="number" id="pu${i}" min="50" max="2000" step="5"></span><input type="range" id="puR${i}" min="50" max="${i>1?600:2000}" step="5" aria-label="${n} pickup"></label>
+<label><span><span id="tdl${i}"></span><input type="number" id="td${i}"></span><input type="range" id="tdR${i}" aria-label="${n} time dial"></label>
+<label class="chk"><input type="checkbox" id="io${i}"> Instantaneous element</label>
+<label><span>Instantaneous, A<input type="number" id="ip${i}" min="200" max="20000" step="50"></span><input type="range" id="ipR${i}" min="200" max="${i>1?5000:12000}" step="50" aria-label="${n} instantaneous pickup"></label>
+<label class="chk"><input type="checkbox" id="bf${i}"> Breaker fails to open</label></div>`).join('');
+N.forEach((_,i)=>$('t'+i).onclick=()=>pick(i));pick(2);
+
+const SYS={isc:v=>v+' kA',z:v=>v+'%',inr:v=>v+' × rated',lr:v=>v+' × rated',ts:v=>v+' s',st:v=>v+' s'};
+function fields(){const put=(id,v)=>{const e=$(id);if(e!==document.activeElement||e.type=='range')e.value=v};
+ S.r.forEach((r,i)=>{const[a,b,s]=lim(r.cv);for(const id of['td','tdR']){const e=$(id+i);e.min=a;e.max=b;e.step=s}
+  $('tdl'+i).textContent=iec(r.cv)?'Time multiplier':'Time dial';$('cv'+i).value=r.cv;for(const k of['pu','td','ip']){put(k+i,r[k]);put(k+'R'+i,r[k])}
+  $('ip'+i).disabled=$('ipR'+i).disabled=!r.io;$('io'+i).checked=r.io;$('bf'+i).checked=r.stuck});
+ for(const k in SYS){put(k,S[k]);$(k+'o').textContent=SYS[k](S[k])}
+ put('x',S.x);$('xo').textContent=where(S.x);$('type').value=S.type;put('cti',S.cti);$('brk').value=S.brk;$('lt').checked=S.lt;$('lm').checked=S.lm;
+ $('xl').hidden=$('tl').hidden=S.ev!='fault';$('xl').style.display=$('tl').style.display=S.ev=='fault'?'':'none';
+ document.querySelectorAll('#ev button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e==S.ev))}
+
+N.forEach((_,i)=>{for(const k of['pu','td','ip'])for(const q of['','R'])$(k+q+i).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(v>=+e.target.min&&v<=+e.target.max){S.r[i][k]=v;changed()}});
+ $('cv'+i).onchange=e=>{const r=S.r[i],t=toc(r,r.pu*5);r.cv=e.target.value;const[a,b,s]=lim(r.cv);r.td=+cl(Math.round(t/toc({...r,td:1},r.pu*5)/s)*s,a,b).toFixed(2);changed()};
+ $('io'+i).onchange=e=>{S.r[i].io=e.target.checked;changed()};$('bf'+i).onchange=e=>{S.r[i].stuck=e.target.checked;changed()}});
+for(const k of['x','cti',...Object.keys(SYS)])$(k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(v>=+e.target.min&&v<=+e.target.max){S[k]=k=='x'?snap(v):v;changed()}});
+for(const k of['type','brk'])$(k).onchange=e=>{S[k]=+e.target.value;changed()};
+for(const k of['lt','lm'])$(k).onchange=e=>{S[k]=e.target.checked;changed()};
+$('ev').onclick=e=>{const b=e.target.closest('button');if(b){S.ev=b.dataset.e;changed();mark()}};
+$('preset').onchange=e=>{const v=e.target.value;if(PRE[v]){S=PRE[v]();changed()}e.target.value=''};
+document.addEventListener('change',()=>{mark();fields()});
+$('fix').onclick=()=>{auto(S);changed();mark()};
+$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());last='';changed();mark()}};
+
+const end=q=>isFinite(q.clear)?q.clear:isFinite(q.dur)?q.dur:3;
+$('play').onclick=()=>{const q=sim(S),T=end(q);if(now!==null&&now<T){changed();return}
+ cancelAnimationFrame(raf);if(matchMedia('(prefers-reduced-motion:reduce)').matches){now=T;draw();return}
+ const D=cl(T*3500,1800,6000);let s0=0;now=0;const step=ts=>{s0=s0||ts;now=Math.min(T,(ts-s0)/D*T);draw();if(now<T)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+
+function say(q){let a,b;const w=N[q.want],nm=q.open.map(i=>N[i]),list=nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm.at(-1):nm[0],lost=q.open.length?LOAD[Math.min(...q.open)]:0;
+ if(S.ev=='start'){a=q.ok?'The motor starts without a trip':`${list} trip${nm.length>1?'':'s'} while the motor starts`;b=`Starting draws ${nA(LR(S)*K)} A at 4.16 kV for ${S.ts} s. `+(q.ok?`R4 would trip at ${f2(q.t[3])}.`:`The trip comes at ${f2(q.t0)}.`)}
+ else if(S.ev=='inrush'){a=q.ok?'T1 energizes without a trip':`${list} trip${nm.length>1?'':'s'} on transformer inrush`;b=`Inrush is about ${fA(S.inr*FL)} for 0.1 s. `+(!q.ok?'There is no fault, so this is a nuisance trip.':S.r[2].io?`R3's instantaneous element is set at ${fA(S.r[2].ip)}.`:"R3's instantaneous element is off.")}
+ else{const at=S.x>=8?`${nA(q.I[q.n]*K)} A fault on the ${where(S.x)}, seen as ${fA(q.I[0])} at 13.8 kV.`:`${fA(q.I[q.n])} fault at ${S.x==7?"T1's primary terminals":where(S.x)}, in ${N[q.n]}'s zone.`;
+  if(!isFinite(q.t0)){a='Nothing clears this fault';b=q.want<0?'Every breaker in its path is set to fail.':'It is below pickup on every working relay in its path.'}
+  else if(q.ok){a=q.want==q.n?`${w} clears the fault in ${f2(q.clear)}`:`${w} backs up and clears in ${f2(q.clear)}`;const u=q.want-1,m=u>=0?q.t[u]-q.t[q.want]:null;b=(m===null?'No relay upstream to back it up.':!isFinite(m)?`${N[u]} doesn't see it, so there is no backup.`:`${N[u]} would operate ${f2(m)} later${m<S.cti?`, short of the ${S.cti} s target`:''}.`)+` Load lost: ${lost} A.`}
+  else{a=nm.length>1?`${list} ${nm.length>2?'all':'both'} trip`:`${nm[0]} trips before ${w}`;b=`Miscoordinated: ${lost} A of load is lost instead of ${LOAD[q.want]} A.`}b=at+' '+b}
+ if($('say').textContent!=a)$('say').textContent=a;$('sub').textContent=b;$('play').textContent=now===null?pl():now<end(q)?'Stop':'Play again'}
+
+const geo=()=>{const W=$('one').clientWidth,a=W<600?42:70;return{W,a,w:W-a-(W<600?24:44)}};
+function one(q){const{W,a,w}=geo(),X=u=>a+w*frac(u),y=70,B=W<600?8:12,done=now!==null&&now>=end(q)-1e-9,cut=done&&q.open.length?Math.min(...q.open):9,dead=u=>cut<9&&u>=POS[cut],op1=u=>dead(u)?'opacity=".28"':'';
+ let h=`<circle cx="${a-28}" cy="${y}" r="13" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><path d="M${a-35} ${y}q3.500 -9 7 0t7 0" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M${a-14} ${y}H${X(0)}" stroke="var(--ink)" stroke-width="${B}"/>`;
+ for(const[s,e,c]of[[0,3],[3,6],[6,7],[8,9,1],[9,10,1]])h+=`<path d="M${X(s)} ${y}H${X(e)}" stroke="${c?'var(--lv)':'var(--ink)'}" stroke-width="${B}" ${op1(s)}/>`;
+ const tr=W<600?11:17,tx=(X(7)+X(8))/2;h+=`<path d="M${X(7)-1} ${y}H${tx-tr*1.6}" stroke="var(--ink)" stroke-width="${B}" ${op1(7)}/><path d="M${tx+tr*1.6} ${y}H${X(8)+1}" stroke="var(--lv)" stroke-width="${B}" ${op1(7)}/><g ${op1(7)} fill="var(--paper)" fill-opacity=".6" stroke-width="4"><circle cx="${tx-tr*.6}" cy="${y}" r="${tr}" stroke="var(--ink)"/><circle cx="${tx+tr*.6}" cy="${y}" r="${tr}" stroke="var(--lv)"/></g><text x="${tx}" y="${y+tr+20}" text-anchor="middle">T1</text>`;
+ for(const[u,l,c]of[[1.5,'150 A'],[4.5,'135 A'],[8.45,'60 A',1]])h+=`<g ${op1(u)}><path d="M${X(u)} ${y}v58m-7 -9l7 10l7 -10" fill="none" stroke="${c?'var(--lv)':'var(--ink)'}" stroke-width="3"/></g><text x="${X(u)}" y="${y+78}" text-anchor="middle">${dead(u)?'out':l}</text>`;
+ const mr=W<600?15:21;h+=`<g ${op1(9.5)}><circle cx="${X(10)}" cy="${y}" r="${mr}" fill="var(--paper)" stroke="var(--lv)" stroke-width="4"/><text x="${X(10)}" y="${y+6}" text-anchor="middle" style="font-weight:700;font-size:17px">M</text></g><text x="${X(10)}" y="${y+mr+20}" text-anchor="middle">${dead(9.5)?'out':'Pump'}</text>`;
+ N.forEach((n,i)=>{const o=done&&q.open.includes(i),x=X(POS[i]),r=S.r[i],z=W<600?13:17;h+=`<rect x="${x-z}" y="${y-z}" width="${2*z}" height="${2*z}" rx="3" fill="#141a17"/><circle cx="${x}" cy="${y}" r="${z*.66}" fill="${o?'#19b35c':'#ee3124'}"/><circle cx="${x-z*.2}" cy="${y-z*.22}" r="${z*.2}" fill="#fff" opacity=".75"/><g data-r="${i}" style="cursor:pointer"><rect x="${x-17}" y="${y+z+6}" width="34" height="24" rx="3" fill="${PL[i]}"/><text x="${x}" y="${y+z+23.500}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:16px">${n}</text></g>${o||r.stuck?`<text x="${x}" y="${y-z-7}" text-anchor="middle" style="font-weight:700">${o?'open':'stuck'}</text>`:''}`});
+ if(S.ev=='fault'){const fx=X(S.x),R=fx>W-120;h+=`<g class="drag" data-k="x"><rect x="${fx-24}" y="0" width="48" height="${y+10}" fill="transparent"/><path d="M${fx+9} ${y-62}l-20 33h14l-6 27l22 -36h-14l9 -24z" fill="var(--hi)" stroke="#141a17" stroke-width="2" stroke-linejoin="round" ${done&&q.open.length?'opacity=".5"':''}/></g><text x="${fx+(R?-18:22)}" y="${y-44}" text-anchor="${R?'end':'start'}" style="font-weight:700;font-size:16px">${fA(q.I[q.n]*(S.x>=8?K:1))}</text>`}
+ else h+=`<text x="${X(S.ev=='start'?10:7.5)}" y="${y-38}" text-anchor="${S.ev=='start'?'end':'middle'}" style="font-weight:700;font-size:16px">${S.ev=='start'?nA(LR(S)*K)+' A starting':nA(S.inr*FL)+' A inrush'}</text>`;
+ $('one').innerHTML=h+`<text x="2" y="174" style="fill:var(--soft)">Red lamp closed, green lamp open</text>`}
+
+let P={};
+function tcc(q){const e=$('tcc'),W=e.clientWidth,H=cl(W*.74,460,660);e.setAttribute('height',H);const L=36,R=W-4,T=6,B=H-42,lg=Math.log10,l0=lg(30),X=v=>L+(R-L)*(lg(v)-l0)/(lg(20000)-l0),Y=t=>B-(B-T)*(lg(t)+2)/4;P={px:(R-L)/(lg(20000)-l0),py:(B-T)/4};
+ const halo='paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round;',tx=(x,y,s,c,an='start',o='')=>`<text x="${x}" y="${y}" text-anchor="${an}" style="fill:${c};${halo}font-weight:600;${o}">${s}</text>`;
+ let g='';const ln=(d,k)=>`<path d="${d}" stroke="var(--grid)" stroke-width="${k==1?1.6:k==5?.9:.45}"/>`;
+ for(let d=1;d<5;d++)for(let k=1;k<10;k++){const v=k*10**d;if(v>=30&&v<=20000)g+=ln(`M${X(v)} ${T}V${B}`,k)}for(let d=-2;d<=2;d++)for(let k=1;k<10;k++){const t=k*10**d;if(t<=100)g+=ln(`M${L} ${Y(t)}H${R}`,k)}
+ for(const v of[30,100,300,1000,3000,10000])g+=`<text x="${X(v)}" y="${B+18}" text-anchor="middle">${nA(v)}</text>`;for(const t of[.01,.1,1,10,100])g+=`<text x="${L-6}" y="${Y(t)+(t==100?11:4)}" text-anchor="end">${t}</text>`;
+ let h=g+`<text x="${R}" y="${H-5}" text-anchor="end">Current, A at 13.8 kV</text><text x="${L}" y="${H-5}">Time, s</text>`,hd='';
+ if(S.ev=='fault'){for(const v of new Set(q.I.filter(v=>v!==null).map(v=>Math.round(v))))h+=`<path d="M${X(v)} ${T}V${B}" stroke="var(--hi)" stroke-width="11" opacity=".62"/>`}
+ if(now!==null&&now>.01)h+=`<path d="M${L} ${Y(Math.min(now,100))}H${R}" stroke="var(--ink)" stroke-width="2"/>`;
+ if(S.lt){const m=100/S.z;let d='',on=0;for(let k=0;k<=80;k++){const p=2*(m/2)**(k/80),t=dmg(S,p*FL);if(t<=100){d+=(on?'L':'M')+X(p*FL).toFixed(1)+' '+Y(t).toFixed(1);on=1}}
+  const ix=X(S.inr*FL),iy=Y(.1);h+=`<path d="${d}" fill="none" stroke="${C[2]}" stroke-width="3" stroke-dasharray="9 5"/><path d="M${ix-7} ${iy-7}l14 14m0 -14l-14 14" stroke="${C[2]}" stroke-width="4"/>`;hd+=tx(X(m*FL)+8,Y(2)+4,'T1 damage',C[2])+tx(ix-12,iy+5,'T1 inrush',C[2],'end')}
+ if(S.lm){const a=LR(S),f=LOAD[3];let d=`M${X(1.6*a)} ${Y(.01)}V${Y(.1)}H${X(a)}V${Y(S.ts*.8)}`;for(let k=1;k<=12;k++)d+=`L${X(a*(f/a)**((k/12)**2))} ${Y(S.ts*(.8+.2*k/12))}`;d+=`V${T}`;const sy=Y(S.st);h+=`<path d="${d}" fill="none" stroke="${C[3]}" stroke-width="3" stroke-dasharray="9 5"/><path d="M${X(a)-7} ${sy-7}l14 14m0 -14l-14 14" stroke="${C[3]}" stroke-width="4"/>`;hd+=tx(X(a)-8,Y(.4),'Motor start',C[3],'end')+tx(X(a)-12,sy+(S.st>=15?-6:-10),'Stall',C[3],'end')}
+ S.r.forEach((r,i)=>{const k1=i==3?K:1,mx=amps(S,POS[i]+(i==3?.001:0),3,i),pu=r.pu/k1,ip=r.ip/k1;let d='',on=0;for(let k=0;k<=160;k++){const I=pu*1.02*(mx/(pu*1.02))**(k/160),t=opi(S,i,I);if(!(t<=100))continue;
+   if(r.io&&I>=ip&&on==1){d+=`L${X(ip)} ${Y(cl(toc(r,r.ip),.01,100))}V${Y(TI)}`;on=2}d+=(d?'L':'M')+X(I).toFixed(1)+' '+Y(Math.max(t,.01)).toFixed(1);on=on||1}
+  h+=`<path d="${d}" fill="none" stroke="${C[i]}" stroke-width="3.500" stroke-linejoin="round"/>`;
+  const a=Math.min(pu*[1.5,1.9,1.35,1.7][i],Math.sqrt(pu*Math.max(mx,pu*1.1)),r.io&&ip>pu*1.1?ip*.97:1e9),ty=cl(toc(r,a*k1),.012,90),hx=X(a),hy=Y(ty);
+  hd+=`<g class="drag" data-k="c" data-i="${i}"><circle cx="${hx}" cy="${hy}" r="22" fill="transparent"/><circle cx="${hx}" cy="${hy}" r="9" fill="var(--paper)" stroke="${C[i]}" stroke-width="4.500"/></g>`+tx(hx+5,hy-14,N[i],C[i],'start','font-size:17px;font-weight:700');
+  if(r.io&&ip<=mx){const iy=Y(.22);hd+=`<g class="drag" data-k="i" data-i="${i}"><rect x="${X(ip)-20}" y="${iy-20}" width="40" height="40" fill="transparent"/><rect x="${X(ip)-7}" y="${iy-7}" width="14" height="14" fill="var(--paper)" stroke="${C[i]}" stroke-width="3.500"/></g>`}});
+ let py=-99;for(const p of q.t.map((t,i)=>({t,i})).filter(p=>p.t!==null&&p.t<=100).sort((a,b)=>b.t-a.t)){const x=X(q.I[p.i]),y=Y(p.t),ly=Math.max(y+5,py+17);py=ly;h+=`<circle cx="${x}" cy="${y}" r="6" fill="${C[p.i]}" stroke="var(--paper)" stroke-width="2"/>`;if(S.ev=='fault')hd+=tx(x+12,ly,f2(p.t),C[p.i])}
+ e.innerHTML=h+hd}
+
+function race(q){const fin=q.t.filter(t=>t!==null&&isFinite(t)),M=Math.min(Math.max(.1,...fin),4*(isFinite(q.dur)?q.dur:Math.max(q.t0,.5))),bar=(c,n,s,w,fill)=>`<div style="--c:${c}"><span><b style="color:${c}">${n}</b><span>${s}</span></span><div class="track" style="width:${w}%"><i style="width:${fill}%"></i></div></div>`,go=t=>now===null?100:cl(now/t*100,0,100);
+ $('race').innerHTML=(isFinite(q.dur)?bar('var(--ink)',S.ev=='start'?'Motor start':'Inrush','over in '+f2(q.dur),Math.min(100,q.dur/M*100),go(q.dur)):'')+N.map((n,i)=>{const t=q.t[i],can=t!==null&&isFinite(t);let s=t===null?(S.ev=='fault'?'fault is upstream':'not in the path'):!can?'below pickup':f2(t);if(can)s+=S.r[i].stuck?', breaker stuck':q.open.includes(i)?', trips':', holds';return bar(C[i],n,s,can?cl(t/M*100,3,100):0,can?go(t):0)}).join('')}
+
+function mar(){const e=$('mar'),W=e.clientWidth,H=240,L=32,R=W-6,T=8,B=H-30,f3=frac(3),X=u=>L+(R-L)*(frac(u)-f3)/(1-f3),Y=m=>B-(B-T)*(cl(m,-.25,1.25)+.25)/1.5;let h='';
+ for(const m of[0,.5,1])h+=`<path d="M${L} ${Y(m)}H${R}" stroke="var(--grid)" stroke-width="${m?.6:1.6}"/><text x="${L-6}" y="${Y(m)+4}" text-anchor="end">${m}</text>`;
+ h+=`<rect x="${X(7)}" y="${T}" width="${X(8)-X(7)}" height="${B-T}" fill="var(--grid)" opacity=".16"/><text x="${X(7.5)}" y="${B+20}" text-anchor="middle">T1</text>`;for(const u of[3,6])h+=`<text x="${X(u)}" y="${B+20}" text-anchor="${u==3?'start':'middle'}">${u} km</text>`;h+=`<text x="${R}" y="${B+20}" text-anchor="end">Pump</text>`;
+ if(S.ev=='fault'&&S.x>3)h+=`<path d="M${X(S.x)} ${T}V${B}" stroke="var(--hi)" stroke-width="11" opacity=".62"/>`;h+=`<path d="M${L} ${Y(S.cti)}H${R}" stroke="var(--ink)" stroke-dasharray="6 5" stroke-width="2"/>`;
+ for(const u of[0,1,2]){let p0=0;h+=`<path d="${margins(S,u,[S.type]).map(p=>{const j=!p0||(p0<7.5&&p.x>7.5);p0=p.x;return(j?'M':'L')+X(p.x).toFixed(1)+' '+Y(p.m).toFixed(1)}).join('')}" fill="none" stroke="${C[u]}" stroke-width="4"/><text x="${u==2?R:X([4.5,6.6][u])}" y="${B-10}" text-anchor="${u==2?'end':'middle'}" style="fill:${C[u]};font-weight:600;paint-order:stroke;stroke:var(--paper);stroke-width:5px">${N[u]} to ${N[u+1]}</text>`}e.innerHTML=h}
+
+function draw(){const q=sim(S);say(q);one(q);tcc(q);race(q);if(now===null){fields();mar();$('checks').innerHTML=checks(S).map(([o,t,d])=>`<div class="${o?'':'bad'}"><b>${t}<span>${o?'OK':'Adjust'}</span></b><p>${d}</p></div>`).join('')}}
+
+// Move listeners sit on window because each redraw replaces the handle under the finger.
+let G=null;for(const id of['one','tcc']){$(id).addEventListener('pointerdown',e=>{const g=e.target.closest('.drag');if(!g)return;e.preventDefault();G={k:g.dataset.k,i:+g.dataset.i,x:e.clientX,y:e.clientY,s:JSON.parse(J())};if(G.k!='x')pick(G.i)});
+ $(id).addEventListener('touchstart',e=>{if(e.target.closest('.drag'))e.preventDefault()},{passive:false})}
+$('one').addEventListener('click',e=>{const g=e.target.closest('[data-r]');if(g){pick(+g.dataset.r);$('set').scrollIntoView({block:'center'})}});
+addEventListener('pointermove',e=>{if(!G)return;const dx=e.clientX-G.x,dy=e.clientY-G.y;
+ if(G.k=='x')S.x=+snap(cl(inv(frac(G.s.x)+dx/geo().w),.1,10)).toFixed(2);
+ else{const r=S.r[G.i],o=G.s.r[G.i],k=10**(dx/P.px);if(G.k=='i')r.ip=cl(Math.round(o.ip*k/50)*50,200,20000);else{r.pu=cl(Math.round(o.pu*k/5)*5,50,2000);const[a,b,s]=lim(r.cv);r.td=+cl(Math.round(o.td*10**(-dy/P.py)/s)*s,a,b).toFixed(2)}}
+ changed()});
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(G){G=null;mark()}});
+
+// Three-relay settings saved by the first version gain the new relay and equipment.
+const old=s=>{if(s&&Array.isArray(s.r)&&s.r.length==3){const b=PRE.good();return{...b,...s,x:Math.min(s.x,7),r:[...s.r,b.r[3]]}}return s};
+const good=s=>s&&Array.isArray(s.r)&&s.r.length==4&&s.r.every(r=>CV[r.cv]&&r.pu>0&&r.td>0&&r.ip>0)&&['x','isc','cti','brk','z','inr','lr','ts','st'].every(k=>s[k]>0)&&['fault','inrush','start'].includes(s.ev);
+function start(d){let s=old(d&&d.S);const h=((d&&d.hist)||[]).map(j=>{try{return JSON.stringify(old(JSON.parse(j)))}catch(e){return''}}).filter(Boolean);
+ if(!good(s))for(const k of['relay2','relay1'])try{if(!good(s))s=old(JSON.parse(localStorage.getItem(k)))}catch(e){}
+ if(good(s))S=s;hist=h;last='';draw();mark();const ro=new ResizeObserver(()=>draw());ro.observe($('tcc').parentElement)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,hist}));hot?.ready?hot.ready(start):start(hot?.data??{});
+}</script></body></html>
